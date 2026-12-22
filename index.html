@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolliCanvas — AI Image Studio</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f1115;color:#f2f3f5}
+  main{max-width:880px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:34px;margin:0 0 8px} p.sub{color:#b8bec9;margin:0 0 24px}
+  .card{background:#171b22;border:1px solid #262d38;border-radius:16px;padding:20px;margin-bottom:16px}
+  textarea{width:100%;box-sizing:border-box;min-height:96px;border-radius:12px;border:1px solid #333c4a;background:#0f1115;color:#fff;padding:12px;font-size:16px}
+  select,button{font-size:16px;border-radius:10px;padding:10px 14px}
+  select{background:#0f1115;color:#fff;border:1px solid #333c4a}
+  button{background:#7c5cff;color:#fff;border:0;cursor:pointer;font-weight:600}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  img#result{width:100%;border-radius:16px;display:none}
+  #status{color:#b8bec9;min-height:24px}
+  a{color:#a78bfa}
+  footer{color:#8b93a3;font-size:14px;margin-top:24px}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+</head>
+<body>
+<main>
+  <h1>🎨 PolliCanvas</h1>
+  <p class="sub">Describe an image, sign in with Pollinations, and generate it with your own Pollen balance.</p>
+
+  <div class="card">
+    <polli-connect budget="5" expiry="7"></polli-connect>
+    <p id="status">Sign in with Pollinations to start generating. You spend from your own balance — no key pasting needed.</p>
+  </div>
+
+  <div class="card">
+    <textarea id="prompt" placeholder="A cozy cabin in a snowy pine forest at sunset, warm light in the windows, photorealistic">A cozy cabin in a snowy pine forest at sunset, warm light in the windows, photorealistic</textarea>
+    <div class="row">
+      <select id="size">
+        <option value="1024x1024">Square 1024×1024</option>
+        <option value="1152x2048">Portrait 1152×2048</option>
+        <option value="1536x1536">Large 1536×1536</option>
+      </select>
+      <button id="generate" disabled>Generate image</button>
+    </div>
+  </div>
+
+  <img id="result" alt="Generated image">
+  <footer>Powered by <a href="https://pollinations.ai" target="_blank" rel="noopener">Pollinations</a> · Model: tongyi-mai/z-image-turbo via gen.pollinations.ai</footer>
+</main>
+<script>
+  const connect = document.querySelector('polli-connect');
+  const btn = document.getElementById('generate');
+  const statusEl = document.getElementById('status');
+  const img = document.getElementById('result');
+  connect.addEventListener('change', () => {
+    const signedIn = !!connect.apiKey;
+    btn.disabled = !signedIn;
+    statusEl.textContent = signedIn
+      ? 'Connected. Your generations spend from your own Pollinations balance.'
+      : 'Sign in with Pollinations to start generating. You spend from your own balance — no key pasting needed.';
+  });
+  btn.addEventListener('click', async () => {
+    if (!connect.apiKey) return;
+    btn.disabled = true;
+    statusEl.textContent = 'Generating…';
+    try {
+      const res = await fetch('https://gen.pollinations.ai/v1/images/generations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + connect.apiKey },
+        body: JSON.stringify({
+          model: 'tongyi-mai/z-image-turbo',
+          prompt: document.getElementById('prompt').value,
+          size: document.getElementById('size').value,
+          response_format: 'b64_json'
+        })
+      });
+      if (!res.ok) throw new Error('Request failed: ' + res.status);
+      const data = await res.json();
+      const b64 = data.data && data.data[0] && data.data[0].b64_json;
+      if (!b64) throw new Error('No image returned');
+      img.src = 'data:image/png;base64,' + b64;
+      img.style.display = 'block';
+      statusEl.textContent = 'Done. Right-click the image to save it.';
+    } catch (e) {
+      statusEl.textContent = 'Error: ' + e.message;
+    } finally {
+      btn.disabled = !connect.apiKey;
+    }
+  });
+</script>
+</body>
+</html>

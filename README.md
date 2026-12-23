@@ -17,3 +17,8 @@ Open `index.html` in a browser, or serve the folder with any static host (for ex
 ## Powered by
 
 [![Pollinations](https://img.shields.io/badge/Powered%20by-Pollinations-7c5cff)](https://pollinations.ai)
+
+## Powered by
+
+[![Made with pollinations.ai](https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
+
